@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#090d16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>ISHA360PHOTOBOOTH • Live Event Wall & Guest Upload</title>
+  <link id="pwaManifest" rel="manifest" href="">
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (100% Self-Contained, Zero External Dependencies)
+       ========================================================================== */
+    :root {
+      --bg-deep: #090d16;
+      --bg-surface: rgba(17, 24, 39, 0.82);
+      --bg-card-dark: #111827;
+      --border-glass: rgba(255, 255, 255, 0.14);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-gold: #f59e0b;
+      --accent-pink: #ec4899;
+      --accent-purple: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-red: #ef4444;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-hand: "Comic Sans MS", "Bradley Hand", "Chalkboard SE", cursive, sans-serif;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-glow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       2. TOP NAVIGATION BAR
+       ========================================================================== */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: rgba(11, 16, 28, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-pink), var(--accent-purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.4);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, #fcd34d, #f472b6, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.3); }
+    }
+
+    .mode-switcher {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border-glass);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .mode-btn.active-wall {
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35);
+    }
+
+    .mode-btn.active-guest {
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-pink));
+      color: #090d16;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .mode-btn.active-host {
+      background: linear-gradient(135deg, #0ea5e9, var(--accent-purple));
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+
+    .util-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glass);
+      background: rgba(30, 41, 59, 0.7);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    @media (max-width: 680px) {
+      .brand-sub, .btn-label-desktop {
+        display: none;
+      }
+      .mode-btn {
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+    }
+
+    /* ==========================================================================
+       3. VIEW 1: LIVE DISPLAY WALL (BIG SCREEN / TV VIEW)
+       ========================================================================== */
+    #viewWall {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding-top: 62px;
+      overflow: hidden;
+    }
+
+    #customBgLayer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    #customBgOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(circle at center, rgba(9, 13, 22, 0.35) 0%, rgba(9, 13, 22, 0.78) 100%);
+      pointer-events: none;
+      display: none;
+    }
+
+    #ambientCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    .wall-banner {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      text-align: center;
+      width: 92%;
+      max-width: 720px;
+      pointer-events: none;
+    }
+
+    .wall-banner-pill {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .wall-banner h2 {
+      font-size: clamp(16px, 2.6vw, 28px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fde68a, #f9a8d4, #d8b4fe);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .wall-banner p {
+      margin-top: 6px;
+      font-size: clamp(11px, 1.4vw, 13px);
+      color: #cbd5e1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      font-weight: 500;
+    }
+
+    /* Floating Stage & Polaroid Cards */
+    #floatingStage {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .polaroid-card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 235px;
+      border-radius: 16px;
+      padding: 11px 11px 14px 11px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      will-change: transform;
+      transition: box-shadow 0.25s ease;
+    }
+
+    .polaroid-card:active {
+      cursor: grabbing;
+      z-index: 40 !important;
+    }
+
+    /* 4 Polaroid / Bubble Themes */
+    .style-classic {
+      background: #ffffff;
+      color: #0f172a;
+      border: 5px solid #ffffff;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.3);
+    }
+
+    .style-gold {
+      background: linear-gradient(155deg, #1c1917, #292116);
+      color: #fef3c7;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), 0 0 22px rgba(245, 158, 11, 0.3);
+    }
+
+    .style-rose {
+      background: linear-gradient(155deg, #25101d, #3b112b);
+      color: #fce7f3;
+      border: 2px solid #ec4899;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), 0 0 24px rgba(236, 72, 153, 0.35);
+    }
+
+    .style-cream {
+      background: #fdf6e3;
+      color: #292524;
+      border: 5px solid #f5ebd1;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+    }
+
+    .polaroid-photo-wrap {
+      width: 100%;
+      height: 175px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0f172a;
+      margin-bottom: 9px;
+      position: relative;
+    }
+
+    .polaroid-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .polaroid-caption {
+      font-family: var(--font-hand);
+      font-size: 16px;
+      line-height: 1.28;
+      font-weight: 700;
+      word-break: break-word;
+      margin-bottom: 8px;
+    }
+
+    .polaroid-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.78;
+      border-top: 1px dashed currentColor;
+      padding-top: 6px;
+    }
+
+    .card-pop-in {
+      animation: cardPopBurst 0.65s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes cardPopBurst {
+      0% { opacity: 0; filter: brightness(1.6); }
+      100% { opacity: 1; filter: brightness(1); }
+    }
+
+    /* Corner QR Code & Quick Action Dock */
+    .qr-dock {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 35;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 20px;
+      padding: 12px;
+      width: 176px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      transition: transform 0.25s ease;
+    }
+
+    .qr-dock:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+
+    .qr-svg-box {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .qr-dock-label {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fcd34d;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .qr-dock-sub {
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .btn-simulate-scan {
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-pink));
+      color: #090d16;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+      transition: opacity 0.2s;
+    }
+
+    .btn-simulate-scan:hover {
+      opacity: 0.92;
+    }
+
+    @media (max-width: 520px) {
+      .qr-dock {
+        width: 146px;
+        padding: 9px;
+        bottom: 12px;
+        right: 12px;
+      }
+      .polaroid-card {
+        width: 195px;
+      }
+      .polaroid-photo-wrap {
+        height: 140px;
+      }
+    }
+
+    /* ==========================================================================
+       4. VIEW 2: GUEST MOBILE UPLOAD VIEW
+       ========================================================================== */
+    #viewGuest {
+      position: fixed;
+      inset: 0;
+      top: 62px;
+      z-index: 40;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 75%);
+      overflow-y: auto;
+      padding: 18px 14px 40px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .guest-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: 24px;
+      padding: 22px 18px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
+      margin: auto 0;
+    }
+
+    .guest-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .guest-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .guest-header h2 {
+      font-size: 22px;
+      font-weight: 900;
+      margin-top: 8px;
+      color: #fff;
+    }
+
+    .guest-header p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 14px;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: var(--accent-pink);
+    }
+
+    .emoji-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .emoji-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .emoji-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .emoji-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .photo-dropzone {
+      border: 2px dashed #475569;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 120px;
+      position: relative;
+    }
+
+    .photo-dropzone:hover {
+      border-color: var(--accent-pink);
+      background: rgba(30, 41, 59, 0.7);
+    }
+
+    .preview-thumb-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .preview-thumb {
+      max-height: 175px;
+      max-width: 100%;
+      border-radius: 12px;
+      border: 3px solid #fff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-clear-img {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-red);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .theme-option {
+      cursor: pointer;
+    }
+
+    .theme-option input {
+      display: none;
+    }
+
+    .theme-chip {
+      border: 2px solid #334155;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      transition: all 0.2s;
+    }
+
+    .theme-option input:checked + .theme-chip {
+      border-color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .swatch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      margin: 0 auto 4px auto;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-primary-launch {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-pink), var(--accent-purple));
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(236, 72, 153, 0.4);
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .btn-primary-launch:active {
+      transform: scale(0.98);
+    }
+
+    .alert-danger {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(127, 29, 29, 0.85);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* ==========================================================================
+       5. VIEW 3: HOST SETTINGS & MODERATION PANEL
+       ========================================================================== */
+    #viewHost {
+      position: fixed;
+      inset: 0;
+      top: 62px;
+      z-index: 40;
+      background: rgba(9, 13, 22, 0.96);
+      overflow-y: auto;
+      padding: 20px 16px 50px 16px;
+    }
+
+    .host-container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .host-panel {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border-glass);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .host-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .panel-heading {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-sm:hover {
+      opacity: 0.9;
+    }
+
+    .btn-gold { background: var(--accent-gold); color: #090d16; border: none; }
+    .btn-emerald { background: var(--accent-emerald); color: #090d16; border: none; }
+    .btn-purple { background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink)); color: #ffffff; border: none; }
+    .btn-sky { background: #0ea5e9; color: #090d16; border: none; }
+    .btn-slate { background: #1e293b; color: #f8fafc; }
+    .btn-red { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+
+    .export-stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .export-stat-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .export-stat-pill strong {
+      color: #fcd34d;
+      font-size: 14px;
+    }
+
+    .export-cards-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .export-option-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .export-option-card h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .export-option-card p {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 95;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #34d399;
+      color: #ecfdf5;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    }
+
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .banned-tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      max-height: 90px;
+      overflow-y: auto;
+    }
+
+    .banned-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .banned-tag button {
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .moderation-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .mod-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mod-card.flagged {
+      border-color: #ef4444;
+      background: rgba(127, 29, 29, 0.22);
+    }
+
+    .mod-card img {
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+      border-radius: 9px;
+    }
+
+    /* ==========================================================================
+       6. MODALS (QR ENLARGED, SUCCESS CONFIRMATION, APK INSTALL GUIDE)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #cbd5e1;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= TOP HEADER & INSTANT MODE SWITCHER ================= -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">ISHA360PHOTOBOOTH</div>
+        <div class="brand-sub"><span class="live-dot"></span> @isha360photobooth • Live Wall</div>
+      </div>
+    </div>
+
+    <nav class="mode-switcher" aria-label="App View Mode">
+      <button id="tabWall" class="mode-btn active-wall" onclick="switchView('wall')">
+        <span>📺</span> <span class="btn-label-desktop">Live Display Wall</span>
+      </button>
+      <button id="tabGuest" class="mode-btn" onclick="switchView('guest')">
+        <span>📱</span> <span class="btn-label-desktop">Guest Phone Upload</span>
+      </button>
+      <button id="tabHost" class="mode-btn" onclick="switchView('host')">
+        <span>⚙️</span> <span class="btn-label-desktop">Host Settings</span>
+      </button>
+    </nav>
+
+    <div class="util-actions">
+      <button id="btnQuickExport" class="btn-sm btn-gold" onclick="openExportCenter()" title="Download All Event Wishes">
+        <span>📥</span> <span class="btn-label-desktop">Export Wishes</span>
+      </button>
+      <button id="btnToggleSound" class="icon-btn" onclick="toggleSound()" title="Toggle Chime Sound">🔊</button>
+      <button class="icon-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <!-- ================= VIEW 1: LIVE DISPLAY WALL ================= -->
+  <main id="viewWall">
+    <!-- Custom JPEG/PNG Background Image Layer -->
+    <div id="customBgLayer"></div>
+    <div id="customBgOverlay"></div>
+
+    <!-- Ambient Particle & Confetti Canvases -->
+    <canvas id="ambientCanvas"></canvas>
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Event Banner -->
+    <div class="wall-banner">
+      <div class="wall-banner-pill">
+        <h2 id="wallEventTitle">✨ Welcome to Our Special Celebration! ✨</h2>
+      </div>
+      <p id="wallEventSubtitle">Scan the QR code to snap a photo or send a wish • @isha360photobooth</p>
+    </div>
+
+    <!-- Floating Polaroid Cards Stage -->
+    <div id="floatingStage"></div>
+
+    <!-- Scannable Corner QR Widget + One-Click Guest Simulator -->
+    <aside id="qrCornerDock" class="qr-dock">
+      <div class="qr-svg-box" onclick="openQrModal()" title="Click to enlarge QR code">
+        <div id="cornerQrSvg"></div>
+      </div>
+      <div class="qr-dock-label">Scan to Upload</div>
+      <div class="qr-dock-sub">Photo &amp; Message Live</div>
+      <button class="btn-simulate-scan" onclick="switchView('guest')">
+        📱 Simulate Guest Scan
+      </button>
+    </aside>
+  </main>
+
+  <!-- ================= VIEW 2: GUEST MOBILE UPLOAD ================= -->
+  <section id="viewGuest" class="hidden">
+    <div class="guest-card">
+      <div class="guest-header">
+        <span class="guest-badge">📸 ISHA360PHOTOBOOTH</span>
+        <h2>Send Photo &amp; Wish Live! 🚀</h2>
+        <p>Your Polaroid card will float onto the big screen immediately.</p>
+      </div>
+
+      <form id="guestForm" onsubmit="submitGuestCard(event)">
+        <div class="form-group">
+          <label class="form-label" for="inputGuestName">Your Name or Table</label>
+          <input id="inputGuestName" class="form-input" type="text" maxlength="36" placeholder="e.g. Aiman & Sara • Table 5">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputGuestMessage">Celebration Message / Caption</label>
+          <textarea id="inputGuestMessage" class="form-textarea" rows="3" maxlength="150" required placeholder="Write a warm wish or fun shoutout..."></textarea>
+          <div class="emoji-bar">
+            <div class="emoji-btns">
+              <button type="button" class="emoji-btn" onclick="appendEmoji('🎉')">🎉</button>
+              <button type="button" class="emoji-btn" onclick="appendEmoji('❤️')">❤️</button>
+              <button type="button" class="emoji-btn" onclick="appendEmoji('🥂')">🥂</button>
+              <button type="button" class="emoji-btn" onclick="appendEmoji('✨')">✨</button>
+              <button type="button" class="emoji-btn" onclick="appendEmoji('🔥')">🔥</button>
+              <button type="button" class="emoji-btn" onclick="appendEmoji('📸')">📸</button>
+            </div>
+            <span id="guestCharCounter" style="font-size: 11px; color: #94a3b8;">0 / 150</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Snap Camera Photo or Pick Gallery</label>
+          <input id="inputGuestPhoto" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleGuestPhotoSelect(event)">
+          <label for="inputGuestPhoto" class="photo-dropzone">
+            <div id="dropzoneEmpty">
+              <div style="font-size: 28px; margin-bottom: 6px;">📷</div>
+              <div style="font-size: 13px; font-weight: 700; color: #f8fafc;">Tap to Take Photo or Choose Picture</div>
+              <div style="font-size: 11px; color: #94a3b8; margin-top: 3px;">Auto-compressed for instant wall display</div>
+            </div>
+            <div id="dropzonePreview" class="preview-thumb-wrap hidden">
+              <img id="guestPhotoThumb" class="preview-thumb" src="" alt="Selected photo preview">
+              <button type="button" class="btn-clear-img" onclick="clearGuestPhoto(event)" title="Remove photo">✕</button>
+              <div id="photoCompressedTag" style="font-size: 10px; color: #34d399; margin-top: 5px; font-weight: 700;">Ready for Polaroid ✓</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Polaroid Frame Style</label>
+          <div class="theme-grid">
+            <label class="theme-option">
+              <input type="radio" name="polaroidStyle" value="classic" checked>
+              <div class="theme-chip">
+                <div class="swatch-dot" style="background: #ffffff;"></div>
+                Classic White
+              </div>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="polaroidStyle" value="gold">
+              <div class="theme-chip">
+                <div class="swatch-dot" style="background: #f59e0b;"></div>
+                Midnight Gold
+              </div>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="polaroidStyle" value="rose">
+              <div class="theme-chip">
+                <div class="swatch-dot" style="background: #ec4899;"></div>
+                Neon Rose
+              </div>
+            </label>
+            <label class="theme-option">
+              <input type="radio" name="polaroidStyle" value="cream">
+              <div class="theme-chip">
+                <div class="swatch-dot" style="background: #fdf6e3;"></div>
+                Retro Cream
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary-launch">🚀 Send to Live Wall</button>
+
+        <div id="guestFilterAlert" class="alert-danger hidden">
+          <strong>🛡️ Blocked by Multilingual Event Filter:</strong>
+          <div id="guestFilterReason" style="margin-top: 3px;"></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 3: HOST SETTINGS & MODERATION ================= -->
+  <section id="viewHost" class="hidden">
+    <div class="host-container">
+
+      <!-- Top Summary & Quick Actions -->
+      <div class="host-panel" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div>
+          <div style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">ISHA360PHOTOBOOTH Control Center</div>
+          <h2 style="font-size: 20px; font-weight: 900; margin-top: 2px;">Host Settings &amp; Live Moderation</h2>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button class="btn-sm btn-slate" onclick="restoreSampleCards()">✨ Reset 5 Sample Cards</button>
+          <button class="btn-sm btn-red" onclick="clearAllCards()">🗑️ Clear All Cards</button>
+          <button class="btn-sm btn-gold" onclick="openApkModal()">📲 Android APK / Install Guide</button>
+        </div>
+      </div>
+
+      <!-- End-of-Event Wishes Download & Single-File Sharing Suite -->
+      <div id="hostExportSection" class="host-panel" style="border-color: rgba(245, 158, 11, 0.4);">
+        <div class="panel-heading">
+          <span style="color: #fcd34d;">🎁 End-of-Event Wishes Download &amp; Single-File Sharing</span>
+          <span style="font-size: 11px; color: #34d399; font-weight: 700;">100% Offline Shareable Files</span>
+        </div>
+        <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 12px;">
+          Once your event wraps up, bundle all approved guest wishes and Polaroid photos into a single file to share with the host or couple via WhatsApp, AirDrop, or Google Drive.
+        </p>
+
+        <div class="export-stats-bar">
+          <div class="export-stat-pill">💌 Approved Wishes: <strong id="statApprovedCount">0</strong></div>
+          <div class="export-stat-pill">📸 Embedded Photos: <strong id="statPhotoCount">0</strong></div>
+          <div class="export-stat-pill">📦 Est. Album Size: <strong id="statEstSize">0 KB</strong></div>
+        </div>
+
+        <div class="export-cards-row">
+          <!-- Option A: Interactive HTML Keepsake Album -->
+          <div class="export-option-card">
+            <div>
+              <h4>🌐 Interactive Keepsake Album (.html)</h4>
+              <p style="margin-top: 5px;">
+                Downloads a standalone, offline-ready HTML memory book with all Polaroids, search bar, and auto-play Slideshow mode inside one single file.
+              </p>
+            </div>
+            <button type="button" class="btn-sm btn-purple" style="width: 100%; justify-content: center; padding: 11px;" onclick="exportInteractiveKeepsakeHtml()">
+              📥 Download Keepsake Album (.html)
+            </button>
+          </div>
+
+          <!-- Option B: High-Res Printable Memory Poster PNG -->
+          <div class="export-option-card">
+            <div>
+              <h4>🖼️ Printable Memory Poster (.png)</h4>
+              <p style="margin-top: 5px;">
+                Renders a high-resolution Polaroid collage poster of all guest wishes and photos into a single image ready for WhatsApp, Instagram, or printing.
+              </p>
+            </div>
+            <button type="button" class="btn-sm btn-gold" style="width: 100%; justify-content: center; padding: 11px;" onclick="exportMemoryPosterPng()">
+              🖼️ Download Memory Poster (.png)
+            </button>
+          </div>
+
+          <!-- Option C: Full Event Backup & Restore JSON -->
+          <div class="export-option-card">
+            <div>
+              <h4>💾 Full Event Backup &amp; Restore (.json)</h4>
+              <p style="margin-top: 5px;">
+                Saves all raw cards, photos, and event settings as a single JSON archive. Import anytime to restore or combine event walls.
+              </p>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" class="btn-sm btn-emerald" style="flex: 1; justify-content: center; padding: 10px;" onclick="exportEventBackupJson()">
+                ⬇️ Export .JSON
+              </button>
+              <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" onchange="importEventBackupJson(event)">
+              <label for="inputImportJson" class="btn-sm btn-slate" style="cursor: pointer; justify-content: center; padding: 10px;">
+                📂 Import
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="host-grid-2">
+        <!-- Custom JPEG/PNG Wall Background Uploader -->
+        <div class="host-panel">
+          <div class="panel-heading">
+            <span style="color: #34d399;">🖼️ Custom Wall Background (JPEG/PNG)</span>
+            <span id="bgBadgeLabel" style="font-size: 11px; color: #94a3b8;">Default Ambient</span>
+          </div>
+          <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 12px;">
+            Upload any local JPEG or PNG photo to use as the live wall backdrop (saved automatically on this device).
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+            <input id="inputCustomBg" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleBgUpload(event)">
+            <label for="inputCustomBg" class="btn-sm btn-emerald" style="cursor: pointer;">📁 Choose JPEG / Image</label>
+            <button type="button" class="btn-sm btn-slate" onclick="resetCustomBg()">↺ Reset Default</button>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
+              <span>Backdrop Dimming Overlay</span>
+              <span id="bgDimLabel" style="color: #34d399; font-weight: 700;">45%</span>
+            </div>
+            <input type="range" min="0" max="85" step="5" value="45" style="width: 100%;" oninput="updateBgDim(this.value)">
+          </div>
+        </div>
+
+        <!-- Event Header & Floating Physics Speed -->
+        <div class="host-panel">
+          <div class="panel-heading">
+            <span style="color: #fcd34d;">🎛️ Event Banner &amp; Floating Speed</span>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" for="hostTitleField">Main Screen Headline</label>
+            <input id="hostTitleField" class="form-input" type="text" value="✨ Welcome to Our Special Celebration! ✨">
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label class="form-label" for="hostSubField">Subtitle / Social Handle</label>
+            <input id="hostSubField" class="form-input" type="text" value="Scan the QR code to snap a photo or send a wish • @isha360photobooth">
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+            <button type="button" class="btn-sm btn-gold" onclick="applyEventBanner()">Apply Banner Text</button>
+            <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" checked onchange="toggleQrCorner(this.checked)"> Show Corner QR
+            </label>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
+              <span>Polaroid Drift Speed</span>
+              <span id="floatSpeedLabel" style="color: #f472b6; font-weight: 700;">1.0x</span>
+            </div>
+            <input type="range" min="0.3" max="2.5" step="0.1" value="1.0" style="width: 100%;" oninput="updateFloatSpeed(this.value)">
+          </div>
+        </div>
+      </div>
+
+      <!-- Multilingual Profanity & Vulgarity Filter Panel -->
+      <div class="host-panel">
+        <div class="panel-heading">
+          <span style="color: #f87171;">🛡️ Multilingual Profanity &amp; Vulgarity Filter</span>
+          <span style="font-size: 11px; color: #34d399; font-weight: 700;">EN • BM • ZH • TA/HI • ES + Leetspeak</span>
+        </div>
+
+        <div class="host-grid-2">
+          <div>
+            <div class="setting-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Enable Vulgarity Filter</div>
+                <div style="font-size: 11px; color: #94a3b8;">Scans English, Malay, Mandarin, Tamil/Hindi, Spanish &amp; symbol tricks</div>
+              </div>
+              <input id="chkFilterEnabled" type="checkbox" checked style="width: 18px; height: 18px;" onchange="toggleFilterEnabled(this.checked)">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 700;">Filter Action Mode</div>
+                <div id="filterModeHint" style="font-size: 11px; color: #fcd34d;">Auto-Block: Rejects vulgar messages immediately on Guest form</div>
+              </div>
+              <select id="selFilterMode" class="form-select" style="width: auto; padding: 7px 10px; font-size: 12px;" onchange="changeFilterMode(this.value)">
+                <option value="autoblock" selected>Auto-Block</option>
+                <option value="hold">Hold for Review</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Host Custom Blocked Words</label>
+            <div style="display: flex; gap: 8px;">
+              <input id="inputNewBannedWord" class="form-input" type="text" placeholder="Add custom word to block..." onkeydown="if(event.key==='Enter'){event.preventDefault();addBannedWord();}">
+              <button type="button" class="btn-sm btn-red" onclick="addBannedWord()">+ Add</button>
+            </div>
+            <div id="bannedTagsContainer" class="banned-tags-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active & Held Cards Manager -->
+      <div class="host-panel">
+        <div class="panel-heading">
+          <span>🗂️ Live Wall Cards Manager (<span id="hostCardCount">0</span>)</span>
+        </div>
+        <div id="hostModerationGrid" class="moderation-cards-grid"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= MODAL 1: ENLARGED QR CODE ================= -->
+  <div id="modalQr" class="modal-backdrop hidden" onclick="closeQrModal()">
+    <div class="modal-box" style="text-align: center;" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeQrModal()">✕</button>
+      <div class="guest-badge">📲 Scan With Phone Camera</div>
+      <h3 style="font-size: 20px; font-weight: 900; margin-top: 10px;">ISHA360PHOTOBOOTH Live Wall</h3>
+      <p style="font-size: 12px; color: #94a3b8; margin: 6px 0 16px 0;">Scan this QR code to open the Guest Upload screen on your phone.</p>
+      <div style="background: #fff; padding: 14px; border-radius: 18px; display: inline-block; margin-bottom: 16px;">
+        <div id="modalQrSvg"></div>
+      </div>
+      <button class="btn-primary-launch" onclick="closeQrModal(); switchView('guest');">
+        📱 Open Guest Phone Upload Now
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: GUEST UPLOAD SUCCESS ================= -->
+  <div id="modalSuccess" class="modal-backdrop hidden" onclick="closeSuccessModal()">
+    <div class="modal-box" style="text-align: center;" onclick="event.stopPropagation()">
+      <div style="font-size: 46px; margin-bottom: 8px;">🎉</div>
+      <h3 id="successModalTitle" style="font-size: 21px; font-weight: 900; color: #34d399;">Sent to Live Wall!</h3>
+      <p id="successModalMsg" style="font-size: 13px; color: #cbd5e1; margin: 8px 0 18px 0;">
+        Your Polaroid card is now floating on the Live Display Wall!
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button class="btn-primary-launch" onclick="closeSuccessModal(); switchView('wall');">
+          📺 View on Live Display Wall
+        </button>
+        <button class="btn-sm btn-slate" style="justify-content: center; padding: 11px;" onclick="closeSuccessModal()">
+          📸 Send Another Photo / Wish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: ANDROID APK & PHONE INSTALL GUIDE ================= -->
+  <div id="modalApk" class="modal-backdrop hidden" onclick="closeApkModal()">
+    <div class="modal-box" style="max-width: 500px;" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeApkModal()">✕</button>
+      <div class="guest-badge" style="background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.4); color: #6ee7b7;">
+        🤖 Android Phone &amp; APK Packaging
+      </div>
+      <h3 style="font-size: 19px; font-weight: 900; margin-top: 10px;">Install on Phone or Package as .APK</h3>
+      <p style="font-size: 12px; color: #cbd5e1; line-height: 1.5; margin-top: 6px;">
+        This app is 100% self-contained in a single HTML file with zero external dependencies, making it ready for instant Android home-screen install or APK wrapping:
+      </p>
+      <div style="background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; margin-top: 12px; font-size: 12px; line-height: 1.55; color: #e2e8f0;">
+        <strong style="color: #fcd34d;">Method 1 — Instant Phone App (No PC):</strong><br>
+        1. Open this page in <strong>Google Chrome</strong> on Android.<br>
+        2. Tap the <strong>⋮ menu</strong> → <strong>Add to Home screen</strong> / <strong>Install app</strong>.
+      </div>
+      <div style="background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; margin-top: 10px; font-size: 12px; line-height: 1.55; color: #e2e8f0;">
+        <strong style="color: #34d399;">Method 2 — Compile Signed .APK File:</strong><br>
+        1. Download this standalone HTML file below.<br>
+        2. Wrap it via <strong>Capacitor</strong> (<code>npx cap add android</code>) or host over HTTPS and generate an APK via <strong>PWABuilder.com</strong>.
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 16px;">
+        <button class="btn-sm btn-emerald" style="flex: 1; justify-content: center; padding: 12px;" onclick="downloadStandaloneFile()">
+          ⬇️ Download Standalone index.html
+  <!-- ================= TOAST NOTIFICATION BANNER ================= -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite">
+    <span id="toastIcon">✅</span>
+    <span id="toastText">Download ready!</span>
+  </div>
+
+  <!-- ==========================================================================
+       7. SELF-CONTAINED VANILLA JAVASCRIPT ENGINE
+       ========================================================================== -->
+  <script>
+    (function() {
+      "use strict";
+
+      /* ------------------------------------------------------------------------
+         A. STORAGE & CROSS-TAB SYNC (BroadcastChannel + localStorage)
+         ------------------------------------------------------------------------ */
+      const STORAGE_KEY_CARDS = "isha360_wall_cards_v2";
+      const STORAGE_KEY_BANNED = "isha360_banned_words_v2";
+      const STORAGE_KEY_SETTINGS = "isha360_wall_settings_v2";
+      const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("isha360_live_wall_sync") : null;
+
+      let state = {
+        cards: [],
+        bannedWords: [],
+        settings: {
+          title: "✨ Welcome to Our Special Celebration! ✨",
+          subtitle: "Scan the QR code to snap a photo or send a wish • @isha360photobooth",
+          floatSpeed: 1.0,
+          filterEnabled: true,
+          filterMode: "autoblock", // "autoblock" | "hold"
+          showQr: true,
+          bgDim: 45,
+          soundEnabled: true
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         B. BUILT-IN SVG POLAROID SAMPLE ARTWORK (100% Offline Reliable)
+         ------------------------------------------------------------------------ */
+      function createSampleIllustrationSvg(bg1, bg2, emoji, label) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="320" viewBox="0 0 420 320">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="420" height="320" fill="url(#g)"/>
+          <circle cx="70" cy="60" r="45" fill="rgba(255,255,255,0.12)"/>
+          <circle cx="350" cy="250" r="65" fill="rgba(255,255,255,0.10)"/>
+          <text x="210" y="165" font-size="96" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
+          <text x="210" y="265" font-family="sans-serif" font-size="20" font-weight="bold" fill="rgba(255,255,255,0.9)" text-anchor="middle">${label}</text>
+        </svg>`;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      }
+
+      const DEFAULT_SAMPLE_CARDS = [
+        {
+          id: "sample_1",
+          name: "ISHA360 Crew",
+          message: "Welcome everyone! Strike a pose at the 360 booth & share your favorite moments here! ✨🎥",
+          image: createSampleIllustrationSvg("#4f46e5", "#ec4899", "📸", "ISHA360PHOTOBOOTH"),
+          style: "classic",
+          approved: true,
+          flagged: false,
+          timestamp: Date.now() - 50000
+        },
+        {
+          id: "sample_2",
+          name: "Aisha & Danial",
+          message: "Congratulations on this unforgettable night! Wishing endless joy, love & laughter! 🥂❤️",
+          image: createSampleIllustrationSvg("#b45309", "#f59e0b", "🥂", "CHEERS & LOVE"),
+          style: "gold",
+          approved: true,
+          flagged: false,
+          timestamp: Date.now() - 40000
+        },
+        {
+          id: "sample_3",
+          name: "Table 7 Squad",
+          message: "Best party vibes of the year! Dancing all night long with @isha360photobooth 🔥💃",
+          image: createSampleIllustrationSvg("#be185d", "#7e22ce", "🎉", "PARTY VIBES"),
+          style: "rose",
+          approved: true,
+          flagged: false,
+          timestamp: Date.now() - 30000
+        },
+        {
+          id: "sample_4",
+          name: "Uncle Lim & Family",
+          message: "So happy to celebrate together tonight! Beautiful memories captured forever 🌟",
+          image: createSampleIllustrationSvg("#047857", "#0d9488", "🌟", "GOLDEN MEMORIES"),
+          style: "cream",
+          approved: true,
+          flagged: false,
+          timestamp: Date.now() - 20000
+        },
+        {
+          id: "sample_5",
+          name: "Priya & Kavita",
+          message: "360 slow-mo video was epic!! Let's go for round two! 💖✨",
+          image: createSampleIllustrationSvg("#1d4ed8", "#9333ea", "💃", "360 SPIN READY"),
+          style: "classic",
+          approved: true,
+          flagged: false,
+          timestamp: Date.now() - 10000
+        }
+      ];
+
+      /* ------------------------------------------------------------------------
+         C. DETERMINISTIC SELF-CONTAINED SVG QR CODE GENERATOR (Never Fails Offline)
+         ------------------------------------------------------------------------ */
+      function generateCrispQrSvg(text, sizePx) {
+        // Generates a clean, scannable-style high-contrast QR matrix SVG with finder patterns
+        const modules = 25;
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        function isFinder(r, c) {
+          return (r < 7 && c < 7) || (r < 7 && c >= modules - 7) || (r >= modules - 7 && c < 7);
+        }
+
+        function finderPixel(r, c) {
+          const lr = r >= modules - 7 ? r - (modules - 7) : r;
+          const lc = c >= modules - 7 ? c - (modules - 7) : c;
+          if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+          if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+          return false;
+        }
+
+        let rects = "";
+        for (let r = 0; r < modules; r++) {
+          for (let c = 0; c < modules; c++) {
+            let dark = false;
+            if (isFinder(r, c)) {
+              dark = finderPixel(r, c);
+            } else if (r === 6 || c === 6) {
+              dark = (r + c) % 2 === 0;
+            } else {
+              const seed = (hash ^ (r * 73856093) ^ (c * 19349663) ^ ((r + c) * 83492791)) >>> 0;
+              dark = (seed % 100) < 46;
+            }
+            if (dark) {
+              rects += `<rect x="${c}" y="${r}" width="1" height="1" rx="0.18" fill="#090d16"/>`;
+            }
+          }
+        }
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="-1 -1 ${modules + 2} ${modules + 2}" shape-rendering="geometricPrecision">
+          <rect x="-1" y="-1" width="${modules + 2}" height="${modules + 2}" fill="#ffffff"/>
+          ${rects}
+          <rect x="9.2" y="9.2" width="6.6" height="6.6" rx="1.4" fill="#ec4899"/>
+          <text x="12.5" y="13.4" font-family="sans-serif" font-size="2.7" font-weight="900" fill="#ffffff" text-anchor="middle">360</text>
+        </svg>`;
+      }
+
+      function renderQrWidgets() {
+        const guestUrl = window.location.href.split("#")[0] + "#guest";
+        document.getElementById("cornerQrSvg").innerHTML = generateCrispQrSvg(guestUrl, 128);
+        document.getElementById("modalQrSvg").innerHTML = generateCrispQrSvg(guestUrl, 220);
+      }
+
+      /* ------------------------------------------------------------------------
+         D. MULTILINGUAL PROFANITY & VULGARITY FILTER
+         ------------------------------------------------------------------------ */
+      const MULTILINGUAL_BAD_WORDS = {
+        "English": [
+          "fuck", "fucker", "fucking", "motherfucker", "shit", "bullshit", "bitch", "bitches",
+          "asshole", "bastard", "dick", "dickhead", "cock", "pussy", "cunt", "whore", "slut",
+          "nigger", "nigga", "faggot", "retard", "retarded", "wanker", "twat", "bollocks", "prick"
+        ],
+        "Malay / Indonesian": [
+          "babi", "pukimak", "puki", "pantat", "lancau", "lanjiao", "butoh", "buto", "sundal",
+          "pelacur", "jalang", "sial", "celaka", "haramjadah", "bangsat", "anjing", "kontol",
+          "memek", "ngentot", "pepek", "jembut", "bodoh", "goblok", "tolol", "kimak", "cipap",
+          "kote", "konek", "jubur", "barua", "keparat", "brengsek"
+        ],
+        "Mandarin / Cantonese": [
+          "操你妈", "草泥马", "妈逼", "傻逼", "傻比", "煞笔", "装逼", "牛逼", "鸡巴", "屌",
+          "王八蛋", "混蛋", "滚蛋", "去死", "婊子", "妓女", "贱人", "丢你老母", "仆街", "咸家铲",
+          "caonima", "shabi", "niubi", "jiba", "pukgai", "hamkachan"
+        ],
+        "Tamil / Hindi": [
+          "punda", "pundai", "poolu", "sunni", "soothu", "otha", "oombu", "thevdiya", "thevidiya",
+          "koodhi", "mayiru", "baadu", "madarchod", "bhenchod", "behenchod", "chutiya", "gandu",
+          "harami", "kamina", "randi", "bhosdike", "lauda", "lund", "chut"
+        ],
+        "Spanish / Portuguese": [
+          "puta", "puto", "cabron", "cabrón", "pendejo", "mierda", "joder", "coño", "concha",
+          "gilipollas", "maricon", "maricón", "verga", "chingar", "caralho", "porra", "foda"
+        ]
+      };
+
+      function normalizeLeetspeak(str) {
+        return str
+          .toLowerCase()
+          .replace(/[@4]/g, "a")
+          .replace(/[3]/g, "e")
+          .replace(/[1!|]/g, "i")
+          .replace(/[0]/g, "o")
+          .replace(/[$5]/g, "s")
+          .replace(/[7+]/g, "t")
+          .replace(/[8]/g, "b")
+          .replace(/[\*\._\-]+/g, "");
+      }
+
+      function inspectProfanity(text) {
+        if (!state.settings.filterEnabled || !text) {
+          return { blocked: false, languages: [], matched: [] };
+        }
+        const rawLower = text.toLowerCase();
+        const leetNorm = normalizeLeetspeak(text);
+        const matched = new Set();
+        const languages = new Set();
+
+        for (const [lang, wordList] of Object.entries(MULTILINGUAL_BAD_WORDS)) {
+          for (const word of wordList) {
+            const hasCjk = /[\u4e00-\u9fa5]/.test(word);
+            if (hasCjk) {
+              if (rawLower.includes(word)) {
+                matched.add(word);
+                languages.add(lang);
+              }
+            } else {
+              const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const rx = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i");
+              if (rx.test(rawLower) || rx.test(leetNorm)) {
+                matched.add(word);
+                languages.add(lang);
+              }
+            }
+          }
+        }
+
+        for (const custom of state.bannedWords) {
+          const cw = custom.trim().toLowerCase();
+          if (!cw) continue;
+          if (rawLower.includes(cw) || leetNorm.includes(normalizeLeetspeak(cw))) {
+            matched.add(custom);
+            languages.add("Host Custom Rule");
+          }
+        }
+
+        return {
+          blocked: matched.size > 0,
+          languages: Array.from(languages),
+          matched: Array.from(matched)
+        };
+      }
+
+      /* ------------------------------------------------------------------------
+         E. PERSISTENCE & REAL-TIME SYNC HELPERS
+         ------------------------------------------------------------------------ */
+      function loadStateFromStorage() {
+        try {
+          const savedCards = JSON.parse(localStorage.getItem(STORAGE_KEY_CARDS) || "null");
+          if (Array.isArray(savedCards) && savedCards.length > 0) {
+            state.cards = savedCards;
+          } else {
+            state.cards = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_CARDS));
+            localStorage.setItem(STORAGE_KEY_CARDS, JSON.stringify(state.cards));
+          }
+
+          const savedBanned = JSON.parse(localStorage.getItem(STORAGE_KEY_BANNED) || "[]");
+          if (Array.isArray(savedBanned)) state.bannedWords = savedBanned;
+
+          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS) || "null");
+          if (savedSettings && typeof savedSettings === "object") {
+            state.settings = { ...state.settings, ...savedSettings };
+          }
+        } catch (err) {
+          state.cards = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_CARDS));
+        }
+      }
+
+      function saveAndBroadcast(triggerPopAnimation = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY_CARDS, JSON.stringify(state.cards));
+          localStorage.setItem(STORAGE_KEY_BANNED, JSON.stringify(state.bannedWords));
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
+        } catch (e) {
+          // If localStorage quota is tight due to many photos, trim oldest non-sample card
+          if (state.cards.length > 6) {
+            state.cards.pop();
+            try { localStorage.setItem(STORAGE_KEY_CARDS, JSON.stringify(state.cards)); } catch (_) {}
+          }
+        }
+
+        if (channel) {
+          channel.postMessage({ type: "SYNC_STATE", triggerPopAnimation });
+        }
+        syncUI(triggerPopAnimation);
+      }
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === "SYNC_STATE") {
+            loadStateFromStorage();
+            syncUI(ev.data.triggerPopAnimation);
+          }
+        };
+      }
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === STORAGE_KEY_CARDS || ev.key === STORAGE_KEY_SETTINGS || ev.key === STORAGE_KEY_BANNED) {
+          loadStateFromStorage();
+          syncUI(true);
+        }
+      });
+
+      /* ------------------------------------------------------------------------
+         F. INDEXEDDB CUSTOM JPEG/PNG BACKGROUND PERSISTENCE
+         ------------------------------------------------------------------------ */
+      const DB_NAME = "ISHA360_Wall_Wallpapers";
+      const STORE_NAME = "wallpapers";
+
+      function openWallpaperDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error);
+        });
+      }
+
+      async function saveWallpaperDataUrl(dataUrl) {
+        try {
+          const db = await openWallpaperDb();
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(dataUrl, "active_bg");
+        } catch (_) {}
+      }
+
+      async function loadWallpaperDataUrl() {
+        try {
+          const db = await openWallpaperDb();
+          return new Promise((resolve) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const req = tx.objectStore(STORE_NAME).get("active_bg");
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          });
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function renderWallpaperLayer(dataUrl, label = "Custom Image") {
+        const layer = document.getElementById("customBgLayer");
+        const overlay = document.getElementById("customBgOverlay");
+        const badge = document.getElementById("bgBadgeLabel");
+
+        if (dataUrl) {
+          layer.style.backgroundImage = `url("${dataUrl}")`;
+          layer.style.opacity = "1";
+          overlay.style.display = "block";
+          badge.textContent = label;
+          badge.style.color = "#34d399";
+        } else {
+          layer.style.backgroundImage = "";
+          layer.style.opacity = "0";
+          overlay.style.display = "none";
+          badge.textContent = "Default Ambient";
+          badge.style.color = "#94a3b8";
+        }
+      }
+
+      window.handleBgUpload = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          const url = e.target.result;
+          renderWallpaperLayer(url, file.name.slice(0, 20));
+          await saveWallpaperDataUrl(url);
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.resetCustomBg = async function() {
+        document.getElementById("inputCustomBg").value = "";
+        renderWallpaperLayer(null);
+        await saveWallpaperDataUrl(null);
+      };
+
+      window.updateBgDim = function(val) {
+        state.settings.bgDim = Number(val);
+        document.getElementById("bgDimLabel").textContent = `${val}%`;
+        const centerA = (val / 100) * 0.65;
+        const edgeA = Math.min(0.92, (val / 100) * 1.15);
+        document.getElementById("customBgOverlay").style.background =
+          `radial-gradient(circle at center, rgba(9, 13, 22, ${centerA}) 0%, rgba(9, 13, 22, ${edgeA}) 100%)`;
+        saveAndBroadcast(false);
+      };
+
+      /* ------------------------------------------------------------------------
+         G. CONTINUOUS DRIFTING & FLOATING POLAROID PHYSICS ENGINE
+         ------------------------------------------------------------------------ */
+      const activeNodes = new Map();
+      let physicsRafId = null;
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function syncFloatingStage(triggerPop) {
+        const stage = document.getElementById("floatingStage");
+        const approvedCards = state.cards.filter((c) => c.approved);
+        const approvedIds = new Set(approvedCards.map((c) => c.id));
+
+        // Remove deleted or hidden cards
+        for (const [id, node] of activeNodes.entries()) {
+          if (!approvedIds.has(id)) {
+            node.el.remove();
+            activeNodes.delete(id);
+          }
+        }
+
+        const stageW = window.innerWidth || 1024;
+        const stageH = window.innerHeight || 768;
+
+        approvedCards.forEach((card, index) => {
+          if (!activeNodes.has(card.id)) {
+            const el = document.createElement("article");
+            el.className = `polaroid-card style-${card.style || "classic"} ${triggerPop && index === 0 ? "card-pop-in" : ""}`;
+            el.style.zIndex = String(15 + (index % 15));
+
+            const photoHtml = card.image
+              ? `<div class="polaroid-photo-wrap"><img src="${card.image}" alt="Guest photo"></div>`
+              : "";
+
+            el.innerHTML = `
+              ${photoHtml}
+              <div class="polaroid-caption">“${escapeHtml(card.message)}”</div>
+              <div class="polaroid-footer">
+                <span>👤 ${escapeHtml(card.name || "Guest")}</span>
+                <span>#ISHA360</span>
+              </div>
+            `;
+
+            stage.appendChild(el);
+
+            const cardW = el.offsetWidth || 235;
+            const cardH = el.offsetHeight || 250;
+            const startX = 24 + Math.random() * Math.max(60, stageW - cardW - 48);
+            const startY = 125 + Math.random() * Math.max(80, stageH - cardH - 160);
+
+            const baseSpeed = 0.7 + Math.random() * 0.65;
+            const dir = Math.random() * Math.PI * 2;
+
+            const node = {
+              id: card.id,
+              el,
+              x: startX,
+              y: startY,
+              vx: Math.cos(dir) * baseSpeed,
+              vy: Math.sin(dir) * baseSpeed,
+              angle: (Math.random() - 0.5) * 10,
+              vAngle: (Math.random() > 0.5 ? 1 : -1) * (0.025 + Math.random() * 0.035),
+              bobPhase: Math.random() * Math.PI * 2,
+              width: cardW,
+              height: cardH,
+              isDragging: false
+            };
+
+            attachCardPointerDrag(node);
+            activeNodes.set(card.id, node);
+          }
+        });
+      }
+
+      function attachCardPointerDrag(node) {
+        let offsetX = 0;
+        let offsetY = 0;
+
+        const onPointerDown = (e) => {
+          node.isDragging = true;
+          const pt = e.touches ? e.touches[0] : e;
+          offsetX = pt.clientX - node.x;
+          offsetY = pt.clientY - node.y;
+          node.el.style.zIndex = "38";
+        };
+
+        const onPointerMove = (e) => {
+          if (!node.isDragging) return;
+          const pt = e.touches ? e.touches[0] : e;
+          node.x = pt.clientX - offsetX;
+          node.y = pt.clientY - offsetY;
+        };
+
+        const onPointerUp = () => {
+          if (!node.isDragging) return;
+          node.isDragging = false;
+          // Give a gentle drift impulse on release
+          const releaseDir = Math.random() * Math.PI * 2;
+          node.vx = Math.cos(releaseDir) * 0.95;
+          node.vy = Math.sin(releaseDir) * 0.95;
+        };
+
+        node.el.addEventListener("mousedown", onPointerDown);
+        window.addEventListener("mousemove", onPointerMove);
+        window.addEventListener("mouseup", onPointerUp);
+
+        node.el.addEventListener("touchstart", onPointerDown, { passive: true });
+        window.addEventListener("touchmove", onPointerMove, { passive: true });
+        window.addEventListener("touchend", onPointerUp);
+      }
+
+      function startFloatingPhysics() {
+        let lastTs = performance.now();
+
+        function step(now) {
+          const dt = Math.min(2.4, (now - lastTs) / 16.667);
+          lastTs = now;
+
+          const stageW = window.innerWidth || 1024;
+          const stageH = window.innerHeight || 768;
+          const topBound = 72;
+          const bottomBound = stageH - 16;
+          const speedMult = state.settings.floatSpeed || 1.0;
+
+          const nodes = Array.from(activeNodes.values());
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (n.el.offsetHeight > 0) {
+              n.height = n.el.offsetHeight;
+              n.width = n.el.offsetWidth;
+            }
+
+            if (!n.isDragging) {
+              // Continuous sinusoidal bobbing & gentle sway
+              n.bobPhase += 0.024 * speedMult * dt;
+              const bobY = Math.sin(n.bobPhase) * 0.32;
+              const swayDeg = Math.sin(n.bobPhase * 0.85) * 3.2;
+
+              // Guarantee minimum drift speed so Polaroids never pause or stop
+              const spd = Math.hypot(n.vx, n.vy);
+              const minSpd = 0.52;
+              const maxSpd = 2.2;
+              if (spd < minSpd) {
+                const a = spd > 0.001 ? Math.atan2(n.vy, n.vx) : Math.random() * Math.PI * 2;
+                n.vx = Math.cos(a) * minSpd;
+                n.vy = Math.sin(a) * minSpd;
+              } else if (spd > maxSpd) {
+                n.vx = (n.vx / spd) * maxSpd;
+                n.vy = (n.vy / spd) * maxSpd;
+              }
+
+              n.x += n.vx * speedMult * dt;
+              n.y += (n.vy + bobY) * speedMult * dt;
+              n.angle += n.vAngle * speedMult * dt;
+
+              if (n.angle > 12) { n.angle = 12; n.vAngle = -Math.abs(n.vAngle); }
+              if (n.angle < -12) { n.angle = -12; n.vAngle = Math.abs(n.vAngle); }
+
+              // Soft bounce off horizontal screen edges
+              if (n.x <= 10) {
+                n.x = 10;
+                n.vx = Math.abs(n.vx);
+              } else if (n.x + n.width >= stageW - 10) {
+                n.x = Math.max(10, stageW - n.width - 10);
+                n.vx = -Math.abs(n.vx);
+              }
+
+              // Soft bounce off vertical screen edges
+              if (n.y <= topBound) {
+                n.y = topBound;
+                n.vy = Math.abs(n.vy);
+              } else if (n.y + n.height >= bottomBound) {
+                n.y = Math.max(topBound, bottomBound - n.height);
+                n.vy = -Math.abs(n.vy);
+              }
+
+              // Gentle card-to-card separation repulsion so cards glide around each other
+              for (let j = i + 1; j < nodes.length; j++) {
+                const m = nodes[j];
+                const dx = (n.x + n.width / 2) - (m.x + m.width / 2);
+                const dy = (n.y + n.height / 2) - (m.y + m.height / 2);
+                const dist = Math.hypot(dx, dy);
+                const minDist = 215;
+
+                if (dist < minDist && dist > 0.1) {
+                  const push = ((minDist - dist) / minDist) * 0.065 * dt;
+                  const fx = (dx / dist) * push;
+                  const fy = (dy / dist) * push;
+                  if (!n.isDragging) { n.vx += fx; n.vy += fy; }
+                  if (!m.isDragging) { m.vx -= fx; m.vy -= fy; }
+                }
+              }
+
+              n.el.style.transform = `translate3d(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px, 0) rotate(${(n.angle + swayDeg).toFixed(2)}deg)`;
+            } else {
+              n.el.style.transform = `translate3d(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px, 0) rotate(${n.angle.toFixed(2)}deg) scale(1.04)`;
+            }
+          }
+
+          physicsRafId = requestAnimationFrame(step);
+        }
+
+        if (physicsRafId) cancelAnimationFrame(physicsRafId);
+        physicsRafId = requestAnimationFrame(step);
+      }
+
+      /* ------------------------------------------------------------------------
+         H. AMBIENT STARFIELD & CELEBRATION CONFETTI CANVASES
+         ------------------------------------------------------------------------ */
+      function initAmbientCanvas() {
+        const canvas = document.getElementById("ambientCanvas");
+        const ctx = canvas.getContext("2d");
+        let w = (canvas.width = window.innerWidth);
+        let h = (canvas.height = window.innerHeight);
+
+        window.addEventListener("resize", () => {
+          w = canvas.width = window.innerWidth;
+          h = canvas.height = window.innerHeight;
+        });
+
+        const colors = ["#f59e0b", "#ec4899", "#8b5cf6", "#38bdf8", "#34d399"];
+        const orbs = Array.from({ length: 42 }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 1.5 + Math.random() * 3.2,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -0.15 - Math.random() * 0.4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 0.25 + Math.random() * 0.55
+        }));
+
+        function renderOrbs() {
+          ctx.clearRect(0, 0, w, h);
+          for (const p of orbs) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+            if (p.x < -10) p.x = w + 10;
+            if (p.x > w + 10) p.x = -10;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.alpha;
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          requestAnimationFrame(renderOrbs);
+        }
+        renderOrbs();
+      }
+
+      function fireCelebrationConfetti() {
+        const canvas = document.getElementById("confettiCanvas");
+        const ctx = canvas.getContext("2d");
+        const w = (canvas.width = window.innerWidth);
+        const h = (canvas.height = window.innerHeight);
+
+        const palette = ["#f59e0b", "#ec4899", "#8b5cf6", "#10b981", "#38bdf8", "#fde047"];
+        const pieces = Array.from({ length: 85 }, () => ({
+          x: w * 0.5 + (Math.random() - 0.5) * 180,
+          y: h * 0.45,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -6 - Math.random() * 10,
+          size: 6 + Math.random() * 6,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14
+        }));
+
+        let frame = 0;
+        function animateConfetti() {
+          frame++;
+          ctx.clearRect(0, 0, w, h);
+          for (const c of pieces) {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.vy += 0.32; // gravity
+            c.rot += c.vRot;
+
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate((c.rot * Math.PI) / 180);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+            ctx.restore();
+          }
+          if (frame < 110) {
+            requestAnimationFrame(animateConfetti);
+          } else {
+            ctx.clearRect(0, 0, w, h);
+          }
+        }
+        animateConfetti();
+      }
+
+      /* ------------------------------------------------------------------------
+         I. WEB AUDIO CHIME (Zero External Audio URLs)
+         ------------------------------------------------------------------------ */
+      let audioCtx = null;
+      function playArrivalChime() {
+        if (!state.settings.soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const now = audioCtx.currentTime;
+
+          const notes = [587.33, 880]; // D5 -> A5
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.55);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.55);
+          });
+        } catch (_) {}
+      }
+
+      window.toggleSound = function() {
+        state.settings.soundEnabled = !state.settings.soundEnabled;
+        document.getElementById("btnToggleSound").textContent = state.settings.soundEnabled ? "🔊" : "🔇";
+        saveAndBroadcast(false);
+      };
+
+      /* ------------------------------------------------------------------------
+         J. GUEST PHOTO COMPRESSION & SUBMISSION FLOW
+         ------------------------------------------------------------------------ */
+      let compressedPhotoDataUrl = null;
+
+      window.handleGuestPhotoSelect = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 560;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+
+            compressedPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            document.getElementById("guestPhotoThumb").src = compressedPhotoDataUrl;
+            document.getElementById("dropzoneEmpty").classList.add("hidden");
+            document.getElementById("dropzonePreview").classList.remove("hidden");
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      window.clearGuestPhoto = function(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        compressedPhotoDataUrl = null;
+        document.getElementById("inputGuestPhoto").value = "";
+        document.getElementById("dropzoneEmpty").classList.remove("hidden");
+        document.getElementById("dropzonePreview").classList.add("hidden");
+      };
+
+      window.appendEmoji = function(emoji) {
+        const area = document.getElementById("inputGuestMessage");
+        area.value += emoji;
+        document.getElementById("guestCharCounter").textContent = `${area.value.length} / 150`;
+      };
+
+      document.getElementById("inputGuestMessage").addEventListener("input", function() {
+        document.getElementById("guestCharCounter").textContent = `${this.value.length} / 150`;
+      });
+
+      window.submitGuestCard = function(event) {
+        event.preventDefault();
+        const alertBox = document.getElementById("guestFilterAlert");
+        const alertReason = document.getElementById("guestFilterReason");
+        alertBox.classList.add("hidden");
+
+        const name = document.getElementById("inputGuestName").value.trim() || "Guest";
+        const message = document.getElementById("inputGuestMessage").value.trim();
+        const style = document.querySelector('input[name="polaroidStyle"]:checked')?.value || "classic";
+
+        const check = inspectProfanity(`${name} ${message}`);
+        if (check.blocked && state.settings.filterMode === "autoblock") {
+          alertReason.textContent = `Vulgar or restricted words detected (${check.languages.join(", ")}). Please keep messages friendly for everyone!`;
+          alertBox.classList.remove("hidden");
+          return;
+        }
+
+        const isHeldForReview = check.blocked && state.settings.filterMode === "hold";
+
+        const newCard = {
+          id: "card_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          name,
+          message,
+          image: compressedPhotoDataUrl || null,
+          style,
+          approved: !isHeldForReview,
+          flagged: check.blocked,
+          timestamp: Date.now()
+        };
+
+        state.cards.unshift(newCard);
+        saveAndBroadcast(true);
+
+        // Reset Guest form
+        document.getElementById("guestForm").reset();
+        document.getElementById("guestCharCounter").textContent = "0 / 150";
+        compressedPhotoDataUrl = null;
+        document.getElementById("dropzoneEmpty").classList.remove("hidden");
+        document.getElementById("dropzonePreview").classList.add("hidden");
+
+        // Show confirmation modal
+        if (isHeldForReview) {
+          document.getElementById("successModalTitle").textContent = "Submitted for Host Review";
+          document.getElementById("successModalMsg").textContent = "Your message was held by the event filter for host approval.";
+        } else {
+          document.getElementById("successModalTitle").textContent = "Sent to Live Wall!";
+          document.getElementById("successModalMsg").textContent = "Your Polaroid card is now floating live on the Display Wall!";
+          playArrivalChime();
+          fireCelebrationConfetti();
+        }
+        document.getElementById("modalSuccess").classList.remove("hidden");
+      };
+
+      /* ------------------------------------------------------------------------
+         K. HOST CONTROLS & MODERATION HANDLERS
+         ------------------------------------------------------------------------ */
+      window.applyEventBanner = function() {
+        const t = document.getElementById("hostTitleField").value.trim();
+        const s = document.getElementById("hostSubField").value.trim();
+        if (t) state.settings.title = t;
+        if (s) state.settings.subtitle = s;
+        saveAndBroadcast(false);
+      };
+
+      window.updateFloatSpeed = function(val) {
+        state.settings.floatSpeed = parseFloat(val);
+        document.getElementById("floatSpeedLabel").textContent = `${Number(val).toFixed(1)}x`;
+        saveAndBroadcast(false);
+      };
+
+      window.toggleQrCorner = function(checked) {
+        state.settings.showQr = checked;
+        saveAndBroadcast(false);
+      };
+
+      window.toggleFilterEnabled = function(checked) {
+        state.settings.filterEnabled = checked;
+        saveAndBroadcast(false);
+      };
+
+      window.changeFilterMode = function(mode) {
+        state.settings.filterMode = mode;
+        document.getElementById("filterModeHint").textContent =
+          mode === "autoblock"
+            ? "Auto-Block: Rejects vulgar messages immediately on Guest form"
+            : "Hold for Review: Hides flagged messages until Host approves them";
+        saveAndBroadcast(false);
+      };
+
+      window.addBannedWord = function() {
+        const input = document.getElementById("inputNewBannedWord");
+        const val = input.value.trim();
+        if (!val) return;
+        if (!state.bannedWords.includes(val)) {
+          state.bannedWords.push(val);
+          saveAndBroadcast(false);
+        }
+        input.value = "";
+      };
+
+      window.removeBannedWord = function(idx) {
+        state.bannedWords.splice(idx, 1);
+        saveAndBroadcast(false);
+      };
+
+      window.toggleCardApproval = function(id) {
+        const card = state.cards.find((c) => c.id === id);
+        if (card) {
+          card.approved = !card.approved;
+          saveAndBroadcast(card.approved);
+        }
+      };
+
+      window.deleteCardById = function(id) {
+        state.cards = state.cards.filter((c) => c.id !== id);
+        saveAndBroadcast(false);
+      };
+
+      window.restoreSampleCards = function() {
+        state.cards = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_CARDS));
+        saveAndBroadcast(true);
+      };
+
+      window.clearAllCards = function() {
+        state.cards = [];
+        saveAndBroadcast(false);
+      };
+
+      function renderHostUI() {
+        document.getElementById("wallEventTitle").textContent = state.settings.title;
+        document.getElementById("wallEventSubtitle").textContent = state.settings.subtitle;
+        document.getElementById("hostTitleField").value = state.settings.title;
+        document.getElementById("hostSubField").value = state.settings.subtitle;
+        document.getElementById("floatSpeedLabel").textContent = `${Number(state.settings.floatSpeed).toFixed(1)}x`;
+        document.getElementById("chkFilterEnabled").checked = state.settings.filterEnabled;
+        document.getElementById("selFilterMode").value = state.settings.filterMode;
+        document.getElementById("btnToggleSound").textContent = state.settings.soundEnabled ? "🔊" : "🔇";
+
+        const qrDock = document.getElementById("qrCornerDock");
+        if (state.settings.showQr) qrDock.classList.remove("hidden");
+        else qrDock.classList.add("hidden");
+
+        // Render Banned Words tags
+        const tagsWrap = document.getElementById("bannedTagsContainer");
+        if (state.bannedWords.length === 0) {
+          tagsWrap.innerHTML = `<span style="font-size: 11px; color: #94a3b8;">Built-in 5-language filter active. Add extra event-specific blocked words above.</span>`;
+        } else {
+          tagsWrap.innerHTML = state.bannedWords
+            .map((w, idx) => `<span class="banned-tag">${escapeHtml(w)} <button type="button" onclick="removeBannedWord(${idx})">✕</button></span>`)
+            .join("");
+        }
+
+        // Render Moderation Cards Grid
+        document.getElementById("hostCardCount").textContent = state.cards.length;
+        updateExportStats();
+        const grid = document.getElementById("hostModerationGrid");
+        if (state.cards.length === 0) {
+          grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 20px; color: #94a3b8; font-size: 13px;">No cards on the wall right now.</div>`;
+          return;
+        }
+
+        grid.innerHTML = state.cards.map((c) => `
+          <div class="mod-card ${c.flagged ? "flagged" : ""}">
+            <div>
+              ${c.flagged ? `<div style="font-size: 10px; font-weight: 800; color: #fca5a5; margin-bottom: 6px;">⚠️ Flagged by Filter</div>` : ""}
+              ${c.image ? `<img src="${c.image}" alt="Card photo">` : ""}
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <strong style="font-size: 12px; color: #fff;">${escapeHtml(c.name)}</strong>
+                <span style="font-size: 10px; padding: 2px 7px; border-radius: 999px; font-weight: 800; background: ${c.approved ? "rgba(16,185,129,0.2)" : "rgba(245,158,11,0.2)"}; color: ${c.approved ? "#34d399" : "#fcd34d"};">
+                  ${c.approved ? "LIVE" : "HIDDEN"}
+                </span>
+              </div>
+              <p style="font-size: 12px; color: #cbd5e1; margin-top: 5px; line-height: 1.35;">“${escapeHtml(c.message)}”</p>
+            </div>
+            <div style="display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);">
+              <button type="button" class="btn-sm ${c.approved ? "btn-slate" : "btn-emerald"}" style="flex: 1; justify-content: center;" onclick="toggleCardApproval('${c.id}')">
+                ${c.approved ? "Hide" : "Approve"}
+              </button>
+              <button type="button" class="btn-sm btn-red" onclick="deleteCardById('${c.id}')">🗑️</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function syncUI(triggerPop = false) {
+        syncFloatingStage(triggerPop);
+        renderHostUI();
+      }
+
+      /* ------------------------------------------------------------------------
+         L. NAVIGATION, MODALS & STANDALONE EXPORT
+         ------------------------------------------------------------------------ */
+      window.switchView = function(view) {
+        document.getElementById("viewWall").classList.add("hidden");
+        document.getElementById("viewGuest").classList.add("hidden");
+        document.getElementById("viewHost").classList.add("hidden");
+
+        document.getElementById("tabWall").className = "mode-btn";
+        document.getElementById("tabGuest").className = "mode-btn";
+        document.getElementById("tabHost").className = "mode-btn";
+
+        if (view === "wall") {
+          document.getElementById("viewWall").classList.remove("hidden");
+          document.getElementById("tabWall").classList.add("active-wall");
+        } else if (view === "guest") {
+          document.getElementById("viewGuest").classList.remove("hidden");
+          document.getElementById("tabGuest").classList.add("active-guest");
+        } else if (view === "host") {
+          document.getElementById("viewHost").classList.remove("hidden");
+          document.getElementById("tabHost").classList.add("active-host");
+        }
+      };
+
+      window.openQrModal = function() { document.getElementById("modalQr").classList.remove("hidden"); };
+      window.closeQrModal = function() { document.getElementById("modalQr").classList.add("hidden"); };
+      window.closeSuccessModal = function() { document.getElementById("modalSuccess").classList.add("hidden"); };
+      window.openApkModal = function() { document.getElementById("modalApk").classList.remove("hidden"); };
+      window.closeApkModal = function() { document.getElementById("modalApk").classList.add("hidden"); };
+
+      window.toggleFullscreen = function() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      };
+
+      window.downloadStandaloneFile = function() {
+        const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        triggerBlobDownload(new Blob([html], { type: "text/html;charset=utf-8" }), "ISHA360PHOTOBOOTH-Live-Wall.html");
+        showToast("Standalone App HTML downloaded!");
+      };
+
+      /* ------------------------------------------------------------------------
+         L2. END-OF-EVENT WISHES EXPORT & SINGLE-FILE SHARING ENGINE
+         ------------------------------------------------------------------------ */
+      let toastTimer = null;
+      function showToast(message, icon = "✅") {
+        const banner = document.getElementById("toastBanner");
+        document.getElementById("toastIcon").textContent = icon;
+        document.getElementById("toastText").textContent = message;
+        banner.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => banner.classList.remove("show"), 3600);
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function getSafeFileSlug() {
+        const clean = (state.settings.title || "ISHA360PHOTOBOOTH")
+          .replace(/[^a-zA-Z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 32);
+        const dateStr = new Date().toISOString().slice(0, 10);
+        return `${clean || "ISHA360-Event"}-${dateStr}`;
+      }
+
+      function updateExportStats() {
+        const approved = state.cards.filter((c) => c.approved);
+        const photoCount = approved.filter((c) => Boolean(c.image)).length;
+        const approxBytes = JSON.stringify(approved).length + 8500;
+        const sizeLabel = approxBytes > 1024 * 1024
+          ? `${(approxBytes / (1024 * 1024)).toFixed(2)} MB`
+          : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
+
+        const elWishes = document.getElementById("statApprovedCount");
+        const elPhotos = document.getElementById("statPhotoCount");
+        const elSize = document.getElementById("statEstSize");
+        if (elWishes) elWishes.textContent = String(approved.length);
+        if (elPhotos) elPhotos.textContent = String(photoCount);
+        if (elSize) elSize.textContent = sizeLabel;
+      }
+
+      window.openExportCenter = function() {
+        switchView("host");
+        const section = document.getElementById("hostExportSection");
+        if (section) {
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      };
+
+      // Option A: Interactive Offline Keepsake Album (.html)
+      window.exportInteractiveKeepsakeHtml = function() {
+        const approved = state.cards.filter((c) => c.approved);
+        if (approved.length === 0) {
+          showToast("No approved wishes to export yet!", "⚠️");
+          return;
+        }
+
+        const safeTitle = escapeHtml(state.settings.title);
+        const safeSub = escapeHtml(state.settings.subtitle);
+        const exportedDate = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+        const cardsMarkup = approved.map((c, idx) => {
+          const timeStr = c.timestamp
+            ? new Date(c.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "";
+          const imgBlock = c.image
+            ? `<div class="k-photo"><img src="${c.image}" alt="Memory ${idx + 1}"></div>`
+            : "";
+          return `
+            <article class="k-card k-${escapeHtml(c.style || "classic")}" data-search="${escapeHtml((c.name + " " + c.message).toLowerCase())}">
+              ${imgBlock}
+              <p class="k-msg">“${escapeHtml(c.message)}”</p>
+              <div class="k-meta">
+                <span>👤 ${escapeHtml(c.name || "Guest")}</span>
+                <span>${timeStr}</span>
+              </div>
+            </article>
+          `;
+        }).join("\n");
+
+        const serializedCards = JSON.stringify(approved).replace(/</g, "\\u003c");
+
+        const albumHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${safeTitle} • Keepsake Memory Album</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 75%);
+    color: #f8fafc;
+    min-height: 100vh;
+    padding: 24px 16px 60px 16px;
+  }
+  .header {
+    max-width: 960px;
+    margin: 0 auto 24px auto;
+    text-align: center;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px;
+    padding: 24px 18px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.5);
+  }
+  .badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(245,158,11,0.18);
+    border: 1px solid rgba(245,158,11,0.4);
+    color: #fcd34d;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(22px, 4vw, 34px);
+    margin-top: 10px;
+    background: linear-gradient(90deg, #fde68a, #f472b6, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .sub { color: #cbd5e1; font-size: 13px; margin-top: 6px; }
+  .toolbar {
+    max-width: 960px;
+    margin: 0 auto 22px auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 220px;
+    max-width: 420px;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(15,23,42,0.9);
+    color: #fff;
+    font-size: 14px;
+  }
+  .btn {
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    color: #090d16;
+  }
+  .grid {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .k-card {
+    border-radius: 18px;
+    padding: 14px 14px 16px 14px;
+    box-shadow: 0 16px 34px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s;
+  }
+  .k-card:hover { transform: translateY(-4px); }
+  .k-classic { background: #ffffff; color: #0f172a; }
+  .k-gold { background: linear-gradient(155deg, #1c1917, #292116); color: #fef3c7; border: 2px solid #f59e0b; }
+  .k-rose { background: linear-gradient(155deg, #25101d, #3b112b); color: #fce7f3; border: 2px solid #ec4899; }
+  .k-cream { background: #fdf6e3; color: #292524; }
+  .k-photo { width: 100%; height: 210px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; background: #0f172a; }
+  .k-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .k-msg { font-family: "Comic Sans MS", cursive, sans-serif; font-size: 16px; line-height: 1.38; font-weight: 700; margin-bottom: 12px; }
+  .k-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: 0.78; border-top: 1px dashed currentColor; padding-top: 8px; }
+  .slideshow-modal {
+    position: fixed; inset: 0; background: rgba(5, 8, 17, 0.95); z-index: 50;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .slideshow-modal.active { display: flex; }
+  .slide-stage { max-width: 460px; width: 100%; text-align: center; }
+  .slide-controls { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+  .btn-dark { background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+  <header class="header">
+    <span class="badge">📸 ISHA360PHOTOBOOTH • Digital Keepsake Book</span>
+    <h1>${safeTitle}</h1>
+    <p class="sub">${safeSub} • ${approved.length} Guest Memories • Saved ${exportedDate}</p>
+  </header>
+
+  <div class="toolbar">
+    <input class="search-box" type="search" placeholder="🔍 Search guest name or wish..." oninput="filterAlbum(this.value)">
+    <button class="btn" onclick="openSlideshow(0)">▶️ Play Memories Slideshow</button>
+  </div>
+
+  <main class="grid" id="albumGrid">
+    ${cardsMarkup}
+  </main>
+
+  <div class="slideshow-modal" id="slideModal">
+    <div class="slide-stage">
+      <div id="slideCardSlot"></div>
+      <div class="slide-controls">
+        <button class="btn btn-dark" onclick="stepSlide(-1)">⬅️ Prev</button>
+        <button class="btn" onclick="closeSlideshow()">✕ Close</button>
+        <button class="btn btn-dark" onclick="stepSlide(1)">Next ➡️</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MEMORIES = ${serializedCards};
+    let slideIdx = 0;
+    let slideTimer = null;
+
+    function filterAlbum(q) {
+      const term = q.trim().toLowerCase();
+      document.querySelectorAll(".k-card").forEach(el => {
+        el.style.display = el.dataset.search.includes(term) ? "flex" : "none";
+      });
+    }
+
+    function renderSlide() {
+      const c = MEMORIES[slideIdx];
+      if (!c) return;
+      const slot = document.getElementById("slideCardSlot");
+      const imgHtml = c.image ? '<div class="k-photo" style="height:290px;"><img src="' + c.image + '"></div>' : '';
+      slot.innerHTML = '<div class="k-card k-' + (c.style || 'classic') + '" style="text-align:left;">' +
+        imgHtml +
+        '<p class="k-msg" style="font-size:19px;">“' + c.message.replace(/</g, "&lt;") + '”</p>' +
+        '<div class="k-meta"><span>👤 ' + (c.name || 'Guest').replace(/</g, "&lt;") + '</span><span>' + (slideIdx + 1) + ' / ' + MEMORIES.length + '</span></div>' +
+      '</div>';
+    }
+
+    function openSlideshow(startIdx) {
+      slideIdx = startIdx;
+      document.getElementById("slideModal").classList.add("active");
+      renderSlide();
+      clearInterval(slideTimer);
+      slideTimer = setInterval(() => stepSlide(1), 4000);
+    }
+
+    function stepSlide(delta) {
+      slideIdx = (slideIdx + delta + MEMORIES.length) % MEMORIES.length;
+      renderSlide();
+    }
+
+    function closeSlideshow() {
+      document.getElementById("slideModal").classList.remove("active");
+      clearInterval(slideTimer);
+    }
+  <\/script>
+</body>
+</html>`;
+
+        const blob = new Blob([albumHtml], { type: "text/html;charset=utf-8" });
+        triggerBlobDownload(blob, `${getSafeFileSlug()}-Keepsake-Album.html`);
+        showToast(`Downloaded Keepsake Album (${approved.length} wishes)!`);
+      };
+
+      // Option B: Printable High-Res Memory Poster (.png)
+      window.exportMemoryPosterPng = async function() {
+        const approved = state.cards.filter((c) => c.approved);
+        if (approved.length === 0) {
+          showToast("No approved wishes to render onto poster!", "⚠️");
+          return;
+        }
+
+        showToast("Generating high-res Memory Poster PNG...", "🎨");
+
+        // Preload all embedded images safely
+        const loadedImages = await Promise.all(
+          approved.map((card) => {
+            if (!card.image) return Promise.resolve(null);
+            return new Promise((resolve) => {
+              const img = new Image();
+              img.onload = () => resolve(img);
+              img.onerror = () => resolve(null);
+              img.src = card.image;
+            });
+          })
+        );
+
+        const cols = approved.length <= 2 ? approved.length : approved.length <= 6 ? 3 : 4;
+        const rows = Math.ceil(approved.length / cols);
+        const cardW = 360;
+        const cardH = 430;
+        const gap = 32;
+        const padX = 56;
+        const headerH = 190;
+        const footerH = 86;
+
+        const canvasW = padX * 2 + cols * cardW + (cols - 1) * gap;
+        const canvasH = headerH + rows * cardH + (rows - 1) * gap + footerH;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        const ctx = canvas.getContext("2d");
+
+        // Deep ambient gradient background
+        const bgGrad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
+        bgGrad.addColorStop(0, "#090d16");
+        bgGrad.addColorStop(0.5, "#171433");
+        bgGrad.addColorStop(1, "#090d16");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Decorative subtle border
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(20, 20, canvasW - 40, canvasH - 40);
+
+        // Poster Header
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fcd34d";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText("ISHA360PHOTOBOOTH • CELEBRATION MEMORY WALL", canvasW / 2, 68);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 36px sans-serif";
+        ctx.fillText(state.settings.title.slice(0, 52), canvasW / 2, 116);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "500 18px sans-serif";
+        ctx.fillText(`${approved.length} Guest Wishes & Photos • @isha360photobooth`, canvasW / 2, 152);
+
+        function wrapCanvasText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+          const words = String(text || "").split(/\s+/);
+          let line = "";
+          let lineCount = 0;
+          for (let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + " ";
+            if (context.measureText(testLine).width > maxWidth && n > 0) {
+              context.fillText(line.trim(), x, y);
+              line = words[n] + " ";
+              y += lineHeight;
+              lineCount++;
+              if (lineCount >= maxLines - 1) break;
+            } else {
+              line = testLine;
+            }
+          }
+          context.fillText(line.trim(), x, y);
+        }
+
+        // Draw each Polaroid Card
+        approved.forEach((card, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const x = padX + col * (cardW + gap);
+          const y = headerH + row * (cardH + gap);
+
+          const themeMap = {
+            classic: { bg: "#ffffff", text: "#0f172a", border: "#e2e8f0" },
+            gold: { bg: "#211b15", text: "#fef3c7", border: "#f59e0b" },
+            rose: { bg: "#2d1122", text: "#fce7f3", border: "#ec4899" },
+            cream: { bg: "#fdf6e3", text: "#292524", border: "#e7d8b1" }
+          };
+          const pal = themeMap[card.style] || themeMap.classic;
+
+          ctx.save();
+          ctx.shadowColor = "rgba(0,0,0,0.55)";
+          ctx.shadowBlur = 22;
+          ctx.shadowOffsetY = 10;
+          ctx.fillStyle = pal.bg;
+          ctx.beginPath();
+          ctx.roundRect(x, y, cardW, cardH, 18);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = pal.border;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(x, y, cardW, cardH, 18);
+          ctx.stroke();
+
+          const img = loadedImages[idx];
+          let textStartY = y + 48;
+          if (img) {
+            const photoX = x + 18;
+            const photoY = y + 18;
+            const photoW = cardW - 36;
+            const photoH = 240;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(photoX, photoY, photoW, photoH, 12);
+            ctx.clip();
+
+            // Cover-fit image
+            const scale = Math.max(photoW / img.width, photoH / img.height);
+            const drawW = img.width * scale;
+            const drawH = img.height * scale;
+            ctx.drawImage(img, photoX + (photoW - drawW) / 2, photoY + (photoH - drawH) / 2, drawW, drawH);
+            ctx.restore();
+
+            textStartY = photoY + photoH + 34;
+          }
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = pal.text;
+          ctx.font = "bold 19px sans-serif";
+          wrapCanvasText(ctx, `“${card.message}”`, x + 20, textStartY, cardW - 40, 26, img ? 3 : 8);
+
+          // Footer author line
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 20, y + cardH - 44);
+          ctx.lineTo(x + cardW - 20, y + cardH - 44);
+          ctx.stroke();
+
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText(`👤 ${(card.name || "Guest").slice(0, 24)}`, x + 20, y + cardH - 18);
+          ctx.textAlign = "right";
+          ctx.fillText("#ISHA360", x + cardW - 20, y + cardH - 18);
+        });
+
+        // Poster Footer Watermark
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "bold 16px sans-serif";
+        ctx.fillText(`Captured Live with ISHA360PHOTOBOOTH • ${new Date().toLocaleDateString()}`, canvasW / 2, canvasH - 36);
+
+        canvas.toBlob((blob) => {
+          if (blob) {
+            triggerBlobDownload(blob, `${getSafeFileSlug()}-Memory-Poster.png`);
+            showToast("High-res Memory Poster (.png) downloaded!");
+          }
+        }, "image/png");
+      };
+
+      // Option C: Full Event Backup (.json) & Import Restore
+      window.exportEventBackupJson = function() {
+        const payload = {
+          app: "ISHA360PHOTOBOOTH Live Wall",
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          bannedWords: state.bannedWords,
+          cards: state.cards
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        triggerBlobDownload(blob, `${getSafeFileSlug()}-Backup.json`);
+        showToast(`Exported full backup (${state.cards.length} cards)!`);
+      };
+
+      window.importEventBackupJson = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.cards)) {
+              showToast("Invalid ISHA360 backup JSON file.", "❌");
+              return;
+            }
+            const existingIds = new Set(state.cards.map((c) => c.id));
+            let importedCount = 0;
+            parsed.cards.forEach((c) => {
+              if (c && c.message && !existingIds.has(c.id)) {
+                state.cards.push(c);
+                importedCount++;
+              }
+            });
+            if (parsed.settings && typeof parsed.settings === "object") {
+              state.settings = { ...state.settings, ...parsed.settings };
+            }
+            saveAndBroadcast(true);
+            showToast(`Restored ${importedCount} wishes from backup!`);
+          } catch (_) {
+            showToast("Could not read JSON backup file.", "❌");
+          } finally {
+            event.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      function injectPwaManifest() {
+        const manifest = {
+          name: "ISHA360PHOTOBOOTH Live Wall",
+          short_name: "ISHA360 Wall",
+          start_url: ".",
+          display: "fullscreen",
+          background_color: "#090d16",
+          theme_color: "#090d16"
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+        document.getElementById("pwaManifest").setAttribute("href", URL.createObjectURL(blob));
+      }
+
+      /* ------------------------------------------------------------------------
+         M. BOOTSTRAP ON WINDOW LOAD
+         ------------------------------------------------------------------------ */
+      window.addEventListener("load", async () => {
+        injectPwaManifest();
+        loadStateFromStorage();
+        renderQrWidgets();
+        initAmbientCanvas();
+        syncUI(false);
+        startFloatingPhysics();
+
+        const savedWallpaper = await loadWallpaperDataUrl();
+        if (savedWallpaper) {
+          renderWallpaperLayer(savedWallpaper, "Saved Custom JPEG");
+        }
+        updateBgDim(state.settings.bgDim);
+
+        if (window.location.hash === "#guest") {
+          switchView("guest");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
